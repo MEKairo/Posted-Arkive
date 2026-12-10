@@ -4,15 +4,15 @@ import type { LetterDraft } from '../types/letter'
 const maxImageSize = 5 * 1024 * 1024
 
 const themes = [
-  { id: 'library', label: 'Old library', detail: 'Warm parchment' },
-  { id: 'moonlit', label: 'Moonlit ink', detail: 'Cool ivory' },
-  { id: 'pressed-flower', label: 'Pressed flower', detail: 'Dusty rose' },
+  { id: 'parchment', label: 'Parchment' },
+  { id: 'lilac', label: 'Lilac' },
+  { id: 'rose', label: 'Rose' },
 ] as const
 
 const envelopes = [
-  { id: 'oxblood', label: 'Oxblood' },
+  { id: 'berry', label: 'Berry' },
+  { id: 'blue', label: 'Blue' },
   { id: 'moss', label: 'Moss' },
-  { id: 'ink', label: 'Midnight' },
 ] as const
 
 type FieldErrors = Partial<
@@ -31,7 +31,6 @@ export function CreateLetterPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [imagePreview, setImagePreview] = useState<string>()
   const [isReady, setIsReady] = useState(false)
-  const [peanutFound, setPeanutFound] = useState(false)
 
   useEffect(() => {
     if (imagePreview) return () => URL.revokeObjectURL(imagePreview)
@@ -53,10 +52,7 @@ export function CreateLetterPage() {
     if (!file) return
 
     if (!file.type.startsWith('image/')) {
-      setErrors((current) => ({
-        ...current,
-        image: 'Choose an image file to add to your letter.',
-      }))
+      setErrors((current) => ({ ...current, image: 'Choose an image file.' }))
       event.currentTarget.value = ''
       return
     }
@@ -64,7 +60,7 @@ export function CreateLetterPage() {
     if (file.size > maxImageSize) {
       setErrors((current) => ({
         ...current,
-        image: 'That image is a little large. Choose one under 5 MB.',
+        image: 'Image must be 5 MB or smaller.',
       }))
       event.currentTarget.value = ''
       return
@@ -81,249 +77,242 @@ export function CreateLetterPage() {
     event.preventDefault()
     const nextErrors: FieldErrors = {}
 
-    if (!draft.senderName.trim()) {
-      nextErrors.senderName = 'Add your name so they know who wrote this.'
-    }
+    if (!draft.senderName.trim()) nextErrors.senderName = 'Enter a sender name.'
     if (!draft.recipientName.trim()) {
-      nextErrors.recipientName = 'Add the name of the person receiving this.'
+      nextErrors.recipientName = 'Enter a recipient name.'
     }
-    if (!draft.message.trim()) {
-      nextErrors.message = 'Every letter needs a few words from you.'
-    }
+    if (!draft.message.trim()) nextErrors.message = 'Enter a message.'
 
     setErrors(nextErrors)
     setIsReady(Object.keys(nextErrors).length === 0)
   }
 
-  const selectedTheme =
-    themes.find((theme) => theme.id === draft.themeId) ?? themes[0]
-
   return (
     <section className="editor-page" aria-labelledby="editor-heading">
-      <div className="editor-heading">
-        <div>
-          <p className="eyebrow"><span aria-hidden="true">✦</span> The writing desk</p>
-          <h1 id="editor-heading">A letter, by hand.</h1>
-          <p className="editor-intro">
-            Settle in, find the right words, and send a little piece of yourself.
-          </p>
-        </div>
-        <div className="desk-stamp" aria-label="Made to be kept">
-          <span>MADE</span>
-          <span>TO BE</span>
-          <span>KEPT</span>
-        </div>
-      </div>
+      <h1 id="editor-heading">Write a letter</h1>
 
       <div className="editor-layout">
-        <form className="editor-form" onSubmit={validateDraft} noValidate>
-          <div className="form-section">
-            <div className="section-title">
-              <span className="section-number">01</span>
-              <h2>Address the letter</h2>
-            </div>
-            <div className="field-grid">
-              <label className="field">
-                <span>From</span>
-                <input
-                  autoComplete="name"
-                  aria-invalid={Boolean(errors.senderName)}
-                  aria-describedby={errors.senderName ? 'sender-error' : undefined}
-                  onChange={(event) => updateDraft('senderName', event.target.value)}
-                  placeholder="Your name"
-                  value={draft.senderName}
-                />
-                {errors.senderName && (
-                  <small className="field-error" id="sender-error">{errors.senderName}</small>
-                )}
-              </label>
-              <label className="field">
-                <span>To</span>
-                <input
-                  aria-invalid={Boolean(errors.recipientName)}
-                  aria-describedby={errors.recipientName ? 'recipient-error' : undefined}
-                  onChange={(event) => updateDraft('recipientName', event.target.value)}
-                  placeholder="Their name"
-                  value={draft.recipientName}
-                />
-                {errors.recipientName && (
-                  <small className="field-error" id="recipient-error">{errors.recipientName}</small>
-                )}
-              </label>
-            </div>
-          </div>
-
-          <div className="form-section">
-            <div className="section-title">
-              <span className="section-number">02</span>
-              <h2>Find your words</h2>
-            </div>
+        <form className="editor-form pixel-frame" onSubmit={validateDraft} noValidate>
+          <div className="field-pair">
             <label className="field">
-              <span>Title <em>optional</em></span>
+              <span>From</span>
               <input
-                onChange={(event) => updateDraft('title', event.target.value)}
-                placeholder="A small heading for your note"
-                value={draft.title}
+                autoComplete="name"
+                aria-invalid={Boolean(errors.senderName)}
+                aria-describedby={errors.senderName ? 'sender-error' : undefined}
+                onChange={(event) => updateDraft('senderName', event.target.value)}
+                placeholder="Your name"
+                value={draft.senderName}
               />
+              {errors.senderName && (
+                <span className="field-error" id="sender-error">
+                  {errors.senderName}
+                </span>
+              )}
             </label>
+
             <label className="field">
-              <span>Your message</span>
-              <textarea
-                aria-invalid={Boolean(errors.message)}
-                aria-describedby={errors.message ? 'message-error' : undefined}
-                onChange={(event) => updateDraft('message', event.target.value)}
-                placeholder="Dear you..."
-                rows={5}
-                value={draft.message}
+              <span>To</span>
+              <input
+                aria-invalid={Boolean(errors.recipientName)}
+                aria-describedby={
+                  errors.recipientName ? 'recipient-error' : undefined
+                }
+                onChange={(event) =>
+                  updateDraft('recipientName', event.target.value)
+                }
+                placeholder="Their name"
+                value={draft.recipientName}
               />
-              {errors.message && (
-                <small className="field-error" id="message-error">{errors.message}</small>
+              {errors.recipientName && (
+                <span className="field-error" id="recipient-error">
+                  {errors.recipientName}
+                </span>
               )}
             </label>
           </div>
 
-          <div className="form-section">
-            <div className="section-title">
-              <span className="section-number">03</span>
-              <h2>Dress it for the post</h2>
+          <label className="field">
+            <span>Title</span>
+            <input
+              onChange={(event) => updateDraft('title', event.target.value)}
+              placeholder="Title"
+              value={draft.title}
+            />
+          </label>
+
+          <label className="field">
+            <span>Message</span>
+            <textarea
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={errors.message ? 'message-error' : undefined}
+              onChange={(event) => updateDraft('message', event.target.value)}
+              placeholder="Write your letter"
+              rows={7}
+              value={draft.message}
+            />
+            {errors.message && (
+              <span className="field-error" id="message-error">
+                {errors.message}
+              </span>
+            )}
+          </label>
+
+          <fieldset className="style-options">
+            <legend>Paper</legend>
+            <div className="option-row">
+              {themes.map((theme) => (
+                <button
+                  aria-label={theme.label}
+                  aria-pressed={draft.themeId === theme.id}
+                  className={`paper-option paper-option--${theme.id}`}
+                  key={theme.id}
+                  onClick={() => updateDraft('themeId', theme.id)}
+                  title={theme.label}
+                  type="button"
+                >
+                  <span className="sr-only">{theme.label}</span>
+                </button>
+              ))}
             </div>
-            <fieldset className="choice-group">
-              <legend>Paper &amp; ink</legend>
-              <div className="choice-row">
-                {themes.map((theme) => (
-                  <button
-                    aria-pressed={draft.themeId === theme.id}
-                    className={`theme-choice theme-choice--${theme.id}`}
-                    key={theme.id}
-                    onClick={() => updateDraft('themeId', theme.id)}
-                    type="button"
-                  >
-                    <span className="theme-swatch" aria-hidden="true" />
-                    <span>
-                      <strong>{theme.label}</strong>
-                      <small>{theme.detail}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="choice-group envelope-choices">
-              <legend>Envelope</legend>
-              <div className="choice-row">
-                {envelopes.map((envelope) => (
-                  <button
-                    aria-pressed={envelopeId === envelope.id}
-                    className={`envelope-choice envelope-choice--${envelope.id}`}
-                    key={envelope.id}
-                    onClick={() => {
-                      setEnvelopeId(envelope.id)
-                      setIsReady(false)
-                    }}
-                    type="button"
-                  >
-                    <span className="envelope-choice__icon" aria-hidden="true" />
-                    {envelope.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <div className="image-picker">
-              <div>
-                <span className="image-picker__label">Add a photograph <em>optional</em></span>
-                <small>One image, up to 5 MB</small>
-              </div>
-              <label className="pixel-button pixel-button--quiet" htmlFor="letter-image">
-                {draft.image ? 'Change image' : 'Choose image'}
-              </label>
-              <input
-                accept="image/*"
-                className="visually-hidden"
-                id="letter-image"
-                onChange={handleImageChange}
-                type="file"
-              />
-              {draft.image && (
-                <div className="selected-image">
-                  <span>{draft.image.name}</span>
-                  <button
-                    aria-label="Remove image"
-                    onClick={() => {
-                      setDraft((current) => ({ ...current, image: undefined }))
-                      setImagePreview(undefined)
-                      setIsReady(false)
-                    }}
-                    type="button"
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
-              {errors.image && <small className="field-error">{errors.image}</small>}
+          </fieldset>
+
+          <fieldset className="style-options">
+            <legend>Envelope</legend>
+            <div className="option-row">
+              {envelopes.map((envelope) => (
+                <button
+                  aria-label={envelope.label}
+                  aria-pressed={envelopeId === envelope.id}
+                  className={`envelope-option envelope-option--${envelope.id}`}
+                  key={envelope.id}
+                  onClick={() => {
+                    setEnvelopeId(envelope.id)
+                    setIsReady(false)
+                  }}
+                  title={envelope.label}
+                  type="button"
+                >
+                  <span className="sr-only">{envelope.label}</span>
+                </button>
+              ))}
             </div>
+          </fieldset>
+
+          <div className="image-picker">
+            <label className="pixel-button pixel-button--quiet" htmlFor="letter-image">
+              {draft.image ? 'Change image' : 'Add image'}
+            </label>
+            <input
+              accept="image/*"
+              className="sr-only"
+              id="letter-image"
+              onChange={handleImageChange}
+              type="file"
+            />
+            {draft.image && (
+              <div className="selected-image">
+                <span>{draft.image.name}</span>
+                <button
+                  aria-label="Remove image"
+                  onClick={() => {
+                    setDraft((current) => ({ ...current, image: undefined }))
+                    setImagePreview(undefined)
+                    setErrors((current) => ({ ...current, image: undefined }))
+                    setIsReady(false)
+                  }}
+                  type="button"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+            {errors.image && <span className="field-error">{errors.image}</span>}
           </div>
 
           <div className="form-actions">
             <button className="pixel-button pixel-button--primary" type="submit">
-              Check the letter <span aria-hidden="true">↗</span>
+              Review letter
             </button>
-            <p aria-live="polite" className={isReady ? 'form-status form-status--ready' : 'form-status'}>
-              {isReady
-                ? 'Your draft is ready for its next step. It has not been shared.'
-                : 'A quiet moment is all you need.'}
-            </p>
+            {isReady && (
+              <span aria-live="polite" className="form-status">
+                Ready for the next step.
+              </span>
+            )}
           </div>
         </form>
 
-        <aside className="preview-panel" aria-label="Live letter preview">
-          <div className="preview-heading">
-            <div>
-              <p className="eyebrow">On your desk</p>
-              <h2>The finished post</h2>
-            </div>
-            <span className="live-indicator"><i /> LIVE</span>
-          </div>
+        <aside className="preview-panel" aria-label="Letter preview">
+          <h2>Preview</h2>
+          <div className={`preview-stage envelope-${envelopeId}`}>
+            <svg
+              aria-hidden="true"
+              className="pixel-scene"
+              preserveAspectRatio="xMidYMid slice"
+              shapeRendering="crispEdges"
+              viewBox="0 0 320 280"
+            >
+              <rect width="320" height="280" fill="#19172e" />
+              <rect x="28" y="34" width="4" height="4" fill="#f3d37c" />
+              <rect x="72" y="68" width="4" height="4" fill="#d6b9ff" />
+              <rect x="194" y="48" width="4" height="4" fill="#f3d37c" />
+              <rect x="282" y="88" width="4" height="4" fill="#d6b9ff" />
+              <path
+                d="M270 28h24v8h8v24h-8v8h-24v-8h-8V36h8z"
+                fill="#f3c96d"
+              />
+              <path d="M0 190h40v-8h32v8h24v-8h32v8h40v-8h32v8h24v-8h32v8h32v90H0z" fill="#28244a" />
+              <path d="M0 220h32v-8h24v8h40v-8h24v8h32v-8h32v8h24v-8h32v8h48v60H0z" fill="#211e3d" />
+              <path
+                className="envelope-outline"
+                d="M36 145h8v-8h232v8h8v8h8v91h-8v8H44v-8h-8v-8h-8v-83h8z"
+              />
+              <path className="envelope-base" d="M40 153h240v78H40z" />
+              <path className="envelope-fold" d="M40 153h240L160 224z" />
+              <path className="envelope-flap" d="M40 153h240l-8 8h-8l-8 8h-8l-8 8h-8l-8 8h-8l-8 8h-8l-8 8h-8l-8 8h-8l-8-8h-8l-8-8h-8l-8-8h-8l-8-8h-8l-8-8h-8l-8-8h-8z" />
+              <path className="envelope-ribbon" d="M148 210h24v8h8v16h-8v8h-24v-8h-8v-16h8z" />
+            </svg>
 
-          <div className={`envelope-scene envelope-scene--${envelopeId}`}>
-            <div className="envelope-back" aria-hidden="true" />
-            <article className={`letter-preview letter-preview--${selectedTheme.id}`}>
-              <div className="letter-preview__ornament" aria-hidden="true">✦ &nbsp; ✦ &nbsp; ✦</div>
-              <p className="letter-preview__recipient">
-                For <span>{draft.recipientName.trim() || 'someone dear'}</span>
-              </p>
+            <article className={`preview-paper paper-${draft.themeId}`}>
+              {draft.recipientName.trim() && (
+                <p className="preview-recipient">
+                  To {draft.recipientName.trim()}
+                </p>
+              )}
               {imagePreview && (
                 <img
-                  alt="Selected photograph for the letter"
-                  className="letter-preview__image"
+                  alt="Selected for the letter"
+                  className="preview-image"
                   src={imagePreview}
                 />
               )}
-              <h3>{draft.title?.trim() || 'A note from the heart'}</h3>
-              <p className="letter-preview__message">
-                {draft.message.trim() || 'Your words will find their place here...'}
-              </p>
-              <div className="letter-preview__signature">
-                <span>With affection,</span>
-                <strong>{draft.senderName.trim() || 'your name'}</strong>
-              </div>
-              <span className="letter-preview__theme">{selectedTheme.label}</span>
+              {draft.title?.trim() && <h3>{draft.title.trim()}</h3>}
+              {draft.message.trim() && (
+                <p className="preview-message">{draft.message.trim()}</p>
+              )}
+              {draft.senderName.trim() && (
+                <p className="preview-sender">{draft.senderName.trim()}</p>
+              )}
             </article>
-            <div className="envelope-seal" aria-hidden="true">✦</div>
-            <button
-              aria-label={peanutFound ? 'Peanut easter egg found' : 'Find the tiny peanut easter egg'}
-              className="peanut-secret"
-              onClick={() => setPeanutFound((found) => !found)}
-              title="A tiny desk-side secret"
-              type="button"
-            >
-              🥜
-            </button>
+
+            <span className="peanut-pixel" role="img" aria-label="Peanut easter egg">
+              <svg
+                aria-hidden="true"
+                shapeRendering="crispEdges"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M5 1h5v1h2v2h2v4h-1v2h1v3h-2v2H6v-1H4v-2H2V9h1V6H2V3h2V2h1z"
+                  fill="#382014"
+                />
+                <path
+                  d="M6 2h3v1h2v2h2v3h-1v2h1v3h-2v1H7v-1H5v-2H3v-2h1V6H3V4h2V3h1z"
+                  fill="#d79c45"
+                />
+                <path d="M6 4h2v2H6zM9 10h2v2H9z" fill="#f0c66d" />
+              </svg>
+            </span>
           </div>
-          <p aria-live="polite" className={`peanut-note${peanutFound ? ' peanut-note--found' : ''}`}>
-            {peanutFound ? 'A pocket-sized snack for the long journey.' : 'Psst... some post travels with a snack.'}
-          </p>
-          <p className="preview-footnote">
-            A little texture, a little ink, and something worth keeping.
-          </p>
         </aside>
       </div>
     </section>
