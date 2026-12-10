@@ -23,14 +23,37 @@ Scheduled letters, SMS delivery, QR codes, reactions, and expanded customization
 
 ## Run locally
 
-Requirements: Node.js 22.12+ (or 20.19+).
+Requirements: Node.js 24.12+. Running Firebase emulators also requires JDK 21 or newer; make sure `java -version` resolves to that JDK.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The starter routes are `/` (home), `/create`, `/letter/:letterId`, and `/arkive`. The latter three are navigation-ready placeholders; letter editing, sharing, accounts, and Firebase services are not implemented yet.
+Before using Firebase-backed features, copy `.env.example` to `.env.local` and fill in the Firebase web app values from your Firebase project settings. The current placeholder routes can run without Firebase configuration. `.env.local` is local-only and must not be committed. Do not put Firebase Admin credentials in frontend environment variables.
+
+The starter routes are `/` (home), `/create`, `/letter/:letterId`, and `/arkive`. The latter three are navigation-ready placeholders. The Firebase client is initialized when a feature imports `src/services/firebase.ts`; sign-in flows, letter data operations, uploads, and Functions calls are not implemented yet.
+
+### Firebase local development
+
+The Firebase project has a Cloud Firestore database and a Storage bucket. Anonymous and Google Authentication are enabled. The current Firestore and Storage rules deny all client reads and writes; keep them restrictive until app features and their access rules are designed.
+
+Install the local Functions dependencies once:
+
+```sh
+npm --prefix functions install
+```
+
+To use the local Authentication, Firestore, Storage, and Functions emulators, set `VITE_USE_FIREBASE_EMULATORS=true` in `.env.local`, then start the emulators and Vite in separate terminals:
+
+```sh
+npm run emulators
+npm run dev
+```
+
+The Emulator UI is at `http://127.0.0.1:4000`. The app uses emulators only in development when the flag is explicitly enabled. No Firebase deployment is needed for local development.
+
+Firebase CLI sign-in is only needed for cloud operations such as deployment. Review security rules and billing implications before deploying.
 
 Useful checks:
 
@@ -40,7 +63,7 @@ npm run lint
 npm run build
 ```
 
-The frontend uses React, Vite, TypeScript, Tailwind CSS, and React Router. Firebase is planned for a later phase.
+The frontend uses React, Vite, TypeScript, Tailwind CSS, and React Router. The Firebase client SDK initializes Authentication, Firestore, Storage, and Functions; Firebase CLI configuration, a TypeScript Functions scaffold, default-deny rules, and emulator support are in place. Application workflows and feature-specific authorization rules are still to come.
 
 ## Development
 
